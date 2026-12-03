@@ -52,6 +52,9 @@ type Desktop struct {
 	// NewTaskManager creates the Task Manager window (SPEC 7.9, set by main).
 	NewTaskManager func() wm.App
 	tasks          *wm.Window
+	// NewNetwork creates the Network window (SPEC 7.10, set by main).
+	NewNetwork func() wm.App
+	network    *wm.Window
 	// NewSettings creates the Settings window (SPEC 7.7, set by main).
 	NewSettings func() wm.App
 	settings    *wm.Window
@@ -390,6 +393,7 @@ func (d *Desktop) openLauncher(x, y int) {
 		// This computer.
 		ui.MenuItem{Label: "My PC", Hotkey: 'm', Action: "mypc", Disabled: d.NewMyPC == nil},
 		ui.MenuItem{Label: "Task Manager", Hotkey: 'k', Action: "tasks", Disabled: d.NewTaskManager == nil},
+		ui.MenuItem{Label: "Network", Hotkey: 'w', Action: "network", Disabled: d.NewNetwork == nil},
 		ui.MenuItem{Label: "Settings", Hotkey: 's', Action: "settings"},
 	)
 	if wins := d.M.Windows(); len(wins) > 0 {
@@ -480,6 +484,8 @@ func (d *Desktop) run(action string, target *wm.Window) {
 		d.openMyPC()
 	case action == "tasks":
 		d.openTaskManager()
+	case action == "network":
+		d.openNetwork()
 	case action == "terminal":
 		d.OpenTerminal(d.selectedDir(), nil, false)
 	case strings.HasPrefix(action, "app:"):
@@ -569,6 +575,7 @@ var helpSections = []struct {
 		{"F9 > Show desktop", "Desktop icons: arrows, Enter opens, Delete removes"},
 		{"F9 > Settings", "All settings; type to search them"},
 		{"F9 > Task Manager", "Running programs: type to filter, Delete ends one"},
+		{"F9 > Network", "Open ports, connections, interfaces: Left/Right change the list"},
 		{"F9 > My PC", "Drives and USB devices: Enter opens (mounts first)"},
 		{"Ctrl+U / Ctrl+E", "In My PC: unmount / eject (safe to remove)"},
 		{"F9 > Terminal", "Shell window (every key goes to the shell)"},

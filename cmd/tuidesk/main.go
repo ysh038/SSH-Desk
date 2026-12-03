@@ -13,6 +13,7 @@ import (
 	editorapp "tuidesk/internal/apps/editor"
 	"tuidesk/internal/apps/files"
 	"tuidesk/internal/apps/mypc"
+	"tuidesk/internal/apps/network"
 	"tuidesk/internal/apps/settings"
 	"tuidesk/internal/apps/taskmgr"
 	"tuidesk/internal/apps/viewer"
@@ -56,6 +57,8 @@ func main() {
 	d.NewMyPC = func() wm.App { return mypc.New(d, pcDeps) }
 	taskDeps := taskmgr.SystemDeps()
 	d.NewTaskManager = func() wm.App { return taskmgr.New(d, taskDeps) }
+	netDeps := network.SystemDeps()
+	d.NewNetwork = func() wm.App { return network.New(d, netDeps) }
 	// Hot-plug (ADR 0005): the kernel wakes the monitor; nothing polls.
 	mon := mypc.NewMonitor(d, pcDeps.Source)
 	mon.Check()

@@ -87,6 +87,9 @@ func (d *Desktop) iconText(ic config.DesktopIcon) string {
 		if ic.App == "tasks" {
 			return "[TSK]"
 		}
+		if ic.App == "network" {
+			return "[NET]"
+		}
 		if m, ok := d.findApp(ic.App); ok && m.Icon != "" {
 			icon := []rune(m.Icon)
 			if len(icon) > 3 {
@@ -176,6 +179,8 @@ func (d *Desktop) openIcon(i int) {
 			d.openMyPC()
 		case "tasks":
 			d.openTaskManager()
+		case "network":
+			d.openNetwork()
 		case "help":
 			d.run("help", nil)
 		case "terminal":
@@ -493,6 +498,22 @@ func (d *Desktop) openTaskManager() {
 	}
 	d.tasks = d.OpenWindow(d.NewTaskManager())
 	d.M.ResizeTo(d.tasks, min(100, d.Area().W-2), min(24, d.Area().H-1))
+}
+
+// openNetwork shows the Network window (SPEC 7.10), raising it when it is
+// already open.
+func (d *Desktop) openNetwork() {
+	if d.NewNetwork == nil {
+		return
+	}
+	for _, w := range d.M.Windows() {
+		if w == d.network {
+			d.M.Raise(w)
+			return
+		}
+	}
+	d.network = d.OpenWindow(d.NewNetwork())
+	d.M.ResizeTo(d.network, min(104, d.Area().W-2), min(22, d.Area().H-1))
 }
 
 // EjectDir ejects the drive that holds dir through the My PC window

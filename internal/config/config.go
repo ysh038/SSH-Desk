@@ -23,7 +23,7 @@ type Validator struct {
 }
 
 // DesktopIcon is a desktop shortcut (SPEC 7.1): a folder or file (Path,
-// "~" = home), a built-in app (App: "terminal", "editor", "files", "mypc", "tasks", "help") or
+// "~" = home), a built-in app (App: "terminal", "editor", "files", "mypc", "tasks", "network", "help") or
 // an app manifest by name (SPEC 8.3).
 type DesktopIcon struct {
 	Name string `toml:"name"`

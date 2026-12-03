@@ -194,7 +194,7 @@ func TestLauncherFromTaskbar(t *testing.T) {
 			got = append(got, strings.TrimSpace(strings.Trim(strings.TrimSpace(row), "│"))[:4])
 		}
 	}
-	if want := "New  Term Text - My P Task Sett - Show Help - Quit"; strings.Join(got, " ") != want {
+	if want := "New  Term Text - My P Task Netw Sett - Show Help - Quit"; strings.Join(got, " ") != want {
 		t.Fatalf("launcher groups = %q, want %q", strings.Join(got, " "), want)
 	}
 	// First item is "New window": click it.
