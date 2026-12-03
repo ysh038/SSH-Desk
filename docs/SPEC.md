@@ -299,6 +299,32 @@ server {
 - 리눅스 콘솔: 한글 명령줄은 파일명과 같은 방식으로 이스케이프한다.
 - 비목표(지금은): 프로세스 트리 보기, 우선순위(nice) 변경, 일시 정지/재개 신호, 프로세스별 열린 파일 목록, CPU 그래프.
 
+### 7.10 네트워크 — Network (Phase 7, 2026-12-03 추가)
+- 목표: 이 서버에서 어떤 포트가 열려 있고 누구에게 열려 있는지, 지금 누가 연결되어 있는지, 인터페이스와 주소가 무엇인지 본다. `ss`, `ip addr`, `netstat`을 치지 않아도 된다. **보기만 한다**(1단계). lite 빌드에 포함한다.
+- 여는 방법: 런처(F9) › Network. 바탕화면 아이콘으로 두려면 설정 파일에 `app = "network"`. 창은 하나만 열린다.
+- 화면: 메뉴 줄 아래에 목록 세 개가 탭으로 있다(이름 옆 숫자는 항목 수). 그 아래 안내 줄, 제목 줄, 목록.
+  - **Open ports**: Port, Type(TCP/UDP), Listens on(주소), Open to, User, Program.
+    - Open to: `this computer only`(127.0.0.0/8, ::1), `the network`(0.0.0.0, :: — 모든 주소), `network on eth0`(특정 인터페이스의 주소).
+    - 안내 줄: `9 of 9 ports · 5 open to the network`.
+  - **Connections**: Type, Way(`in` = 이 서버의 열린 포트로 들어온 것, `out` = 이 서버가 건 것), This side, Other side, State, User, Program.
+  - **Interfaces**: Name, State(Up / No link / Off), Address(첫 주소와 `+N`), Hardware address, Received, Sent. 안내 줄에 게이트웨이와 DNS 서버.
+- 동작 (마우스 / 키보드)
+  - 목록 바꾸기: 탭 클릭 / `→` `←`(끝에서 돌아온다), View 메뉴.
+  - 필터: 글자를 치면 포트·종류·주소·사용자·프로그램·흔한 서비스 이름(`ssh`)에서 찾는다. Esc로 지운다.
+  - Only ports open to the network(Ctrl+O): 이 컴퓨터 안에서만 쓰는 포트를 숨긴다.
+  - Properties(Enter, 더블클릭, Ctrl+P): 포트는 누구에게 열려 있는지를 문장으로, 지금 연결 수, 프로그램. 인터페이스는 모든 주소, 속도, MTU, 게이트웨이.
+  - Copy address / Copy port number: 우클릭 메뉴 / Shift+F10, 메뉴 바, 명령 검색.
+  - 갱신: 2초마다. View › Pause or resume updates, F5로 수동 갱신.
+- 프로그램 이름
+  - root가 아니면 **내 프로그램**이 연 소켓만 프로그램 이름을 알 수 있다. 나머지는 `?`로 두고, 흔한 포트면 `? (usually ssh)`처럼 짐작을 붙인다. 사용자 이름은 항상 보인다.
+  - Name the programs of other users(Ctrl+R): sudo로 한 번 읽어 이름을 채운다(비밀번호 규칙은 7.2.1). 그 뒤에 새로 열린 포트는 다시 눌러야 한다. 닫힌 소켓의 정보는 바로 버린다.
+  - systemd 소켓 활성화처럼 systemd(PID 1)와 실제 서버가 같은 소켓을 들고 있으면 실제 서버를 보여 준다.
+- 한계(화면에도 적는다): "Open to the network"는 프로그램이 그 주소에서 듣고 있다는 뜻이다. **방화벽이 막고 있는지는 보지 않는다.** 네트워크에 열린 포트의 Properties에 이 문장을 넣는다.
+- 정보 수집: `/proc/net/{tcp,tcp6,udp,udp6,route,ipv6_route}`, `/sys/class/net`, `resolv.conf`를 읽고, 인터페이스 주소만 커널에 직접 묻는다(rtnetlink). 외부 명령을 띄우지 않고 `net` 패키지도 쓰지 않는다(ADR 0008, CLAUDE.md 규칙 3). 파싱·분류·필터는 `internal/netinfo`의 순수 함수로 두고 픽스처로 테스트한다. `/proc/net`이 없는 시스템(macOS 개발 환경)에서는 창에 그 사실을 알린다.
+- 렌더링: 창이 열려 있는 동안에만 이 창의 타이머가 돈다(CLAUDE.md 규칙 9).
+- 리눅스 콘솔: 한글 프로그램 이름은 파일명과 같은 방식으로 이스케이프한다.
+- 비목표(1단계): 방화벽(ufw) 상태·규칙 보기와 바꾸기(2단계 후보), IP·DNS 변경, 연결 끊기, 열 정렬, 속도 그래프, 포트에서 작업 관리자로 바로 가기.
+
 ## 8. AI / MCP 통합 (full 빌드 전용, 기본 OFF)
 
 원칙
@@ -417,7 +443,7 @@ MVP = Phase 0 ~ 3.
 
 ### Phase 5 — My PC: 장치와 드라이브 (2026-11-12 변경)
 
-방향 변경: AI/MCP보다 "OS에 더 가까운 기능"을 먼저 한다. 그 첫 번째가 My PC(7.8)다. MCP 서버와 AI 패널은 뒤로 미뤘다(2026-11-18 기준 Phase 7, 8).
+방향 변경: AI/MCP보다 "OS에 더 가까운 기능"을 먼저 한다. 그 첫 번째가 My PC(7.8)다. MCP 서버와 AI 패널은 뒤로 미뤘다(2026-12-03 기준 Phase 8, 9).
 
 - [x] ADR 0005: 장치 목록 수집(lsblk JSON), 마운트 방식(sudo mount), 핫플러그 감지 방식
 - [x] `internal/devices`: lsblk 파싱, 분류(시스템/이동식/네트워크/숨김), 사용량, 마운트 위치 이름 정리, mount/umount/전원 끄기 명령 생성 — 순수 함수 + 픽스처 테스트(한글 라벨, 신·구 lsblk 출력). WSL Ubuntu 26.04의 실제 lsblk로 목록 확인 (2026-11-12)
@@ -446,7 +472,7 @@ MVP = Phase 0 ~ 3.
 
 ### Phase 6 — 작업 관리자 (2026-11-18 추가)
 
-"OS에 가까운 기능"의 두 번째(7.9). MCP 서버와 AI 패널은 Phase 7, 8로 한 칸씩 미뤘다.
+"OS에 가까운 기능"의 두 번째(7.9). MCP 서버와 AI 패널은 한 칸씩 미뤘다(2026-12-03 기준 Phase 8, 9).
 
 - [x] ADR 0006: 프로세스 정보 수집(`/proc` 직접), 갱신 방식(창 단위 타이머), 신호 보내기
 - [x] `internal/procs`: stat/status/cmdline/meminfo/stat 파싱, 두 스냅샷으로 CPU % 계산, 정렬, 필터, 조상 프로세스, 폴더를 쓰는 프로세스 찾기 — 픽스처 테스트(괄호·공백이 든 이름, 한글 인자, 커널 스레드, 사라진 프로세스)
@@ -459,12 +485,27 @@ MVP = Phase 0 ~ 3.
 - **남은 확인**: 다른 사용자 프로세스의 실제 `sudo kill`(테스트 대역으로만 확인), 프로세스가 수천 개인 서버에서의 속도, 리눅스 콘솔·Terminal.app 화면
 - 완료 기준: 키보드만으로, 그리고 마우스만으로 "CPU를 많이 쓰는 프로그램을 찾아 끝내기"를 수행 가능 — ✅ 시나리오 테스트와 VM 확인(2026-11-18)
 
-### Phase 7 — MCP 서버 (full 빌드)
+### Phase 7 — 네트워크 보기 (2026-12-03 추가)
+
+"OS에 가까운 기능"의 세 번째(7.10). 1단계는 읽기 전용이다. MCP 서버와 AI 패널은 Phase 8, 9로 한 칸씩 미뤘다.
+
+- [x] ADR 0008: 네트워크 정보 수집(`/proc/net`, `/sys/class/net`, rtnetlink), 프로그램 이름 찾기, "열려 있다"의 뜻
+- [x] `internal/netinfo`: 소켓 목록 파싱(IPv4, IPv6, IPv4-매핑 주소), 듣는 주소 분류, 인터페이스, 게이트웨이, DNS, 소켓 주인 찾기, sudo 출력 파싱, 필터 — 픽스처 테스트(IPv6 꺼짐, systemd-resolved 없음, 한글 프로그램 이름, 권한 없는 프로세스)
+- [x] Network 창(`internal/apps/network`): 목록 세 개(Open ports, Connections, Interfaces), 입력 필터, 네트워크에 열린 포트만 보기, Properties, 주소·포트 복사, 2초 갱신과 일시 정지
+- [x] 다른 사용자의 프로그램 이름: Ctrl+R로 sudo 한 번
+- [x] 런처(F9 › Network), 바탕화면 아이콘(`app = "network"`), 도움말
+- 확인(2026-12-03): 시나리오 테스트 `internal/desktop/network_test.go`(키보드만, 마우스만, sudo로 이름 채우기와 실패, 콘솔 이스케이프, 창 하나) 통과, `-race` 통과, lite 빌드에 `net` 패키지 없음(`make check-lite`)
+- 확인(2026-12-03, Ubuntu 24.04 QEMU VM, arm64): 실제 `/proc`과 rtnetlink로 포트 9개(네트워크에 열린 것 5개), ssh 연결 2개, 인터페이스 2개와 IPv4·IPv6 주소, 게이트웨이, DNS 표시. Ctrl+R(비밀번호 없는 sudo) 뒤 `systemd-resolve`, `systemd-network`, `sshd` 이름이 채워짐
+- **남은 확인**: 비밀번호를 묻는 sudo(`tester`)에서의 Ctrl+R, amd64 서버, 인터페이스·연결이 수백 개인 서버에서의 속도, 본딩·VLAN·도커 브리지가 있는 서버의 표시, 리눅스 콘솔 화면
+- 완료 기준: 키보드만으로, 그리고 마우스만으로 "네트워크에 열린 포트와 그 프로그램 확인하기"를 수행 가능 — ✅ 시나리오 테스트와 VM 확인(2026-12-03)
+- 2단계 후보(하기로 정하면 Phase로 올린다): Firewall 탭 — ufw 상태·규칙 보기, 포트 허용·차단, 켜기·끄기(이중 확인)
+
+### Phase 8 — MCP 서버 (full 빌드)
 - [ ] 8.1 도구, 승인 다이얼로그, 감사 로그, 경로 화이트리스트
 - [ ] 터미널 창 안의 MCP 클라이언트 연결 문서
 - 완료 기준: 시나리오 S3에서 editor_open, editor_get_selection 동작
 
-### Phase 8 — AI 패널 (full 빌드)
+### Phase 9 — AI 패널 (full 빌드)
 - [ ] provider 추상화(Anthropic / OpenAI 호환 / 없음)
 - [ ] 컨텍스트 첨부, 도구 호출 승인 흐름
 
